@@ -42,6 +42,8 @@ const expectedRelated = new Map([
   ["2026-08-12-how-to-verify-ai-agent-completion", ["2026-08-16-data-canonical-before-formulas", "2026-08-16-long-agent-task-control"]],
   ["2026-08-16-data-canonical-before-formulas", ["2026-08-12-how-to-verify-ai-agent-completion"]],
   ["2026-08-16-long-agent-task-control", ["2026-08-11-how-to-use-llm-wiki", "2026-08-12-how-to-verify-ai-agent-completion"]],
+  ["2026-11-08-nikke-incident-account-recovery", ["2026-11-08-password-manager-keys-and-recovery"]],
+  ["2026-11-08-password-manager-keys-and-recovery", ["2026-11-08-nikke-incident-account-recovery"]],
 ]);
 const expectedFooterLinks = [
   ["/", "Yioo 홈"],
