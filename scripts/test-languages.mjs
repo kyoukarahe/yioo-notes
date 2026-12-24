@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {postLanguage, translationSource, attachLanguageAlternates} from "../src/lib/languages.mjs";
 import {renderMarkdownDocumentSafely} from "../src/lib/content-security.mjs";
 import {renderRssFeed} from "../src/lib/feed.mjs";
+import {verifyPostList} from "./verify-post-list.mjs";
 
 assert.equal(postLanguage(undefined), "ko");
 assert.equal(postLanguage("en"), "en");
@@ -10,6 +11,14 @@ assert.equal(translationSource("source-ko"), "source-ko");
 assert.throws(() => translationSource("../private"));
 const post = (slug, lang, translationOf) => ({slug, lang, translationOf, url:`/notes/${slug}/`, canonicalUrl:`https://yioo.link/notes/${slug}/`, title:slug, summary:slug, date:"2026-10-15", tags:[]});
 const pair = attachLanguageAlternates([post("source", "ko"), post("translated", "en", "source")]);
+const badge = '<span class="post-lang-badge" aria-label="English">EN</span>';
+const list = `
+  <a class="post-list-link" href="/notes/source/" lang="ko"><span class="post-title">source</span></a>
+  <a class="post-list-link" href="/notes/translated/" lang="en"><span class="post-title">${badge}translated</span></a>`;
+verifyPostList(list, pair, "mixed list");
+assert.throws(() => verifyPostList(list.replace(badge, ""), pair, "missing EN"), /incorrect language badge/);
+assert.throws(() => verifyPostList(list.replace(">source", `>${badge}source`), pair, "badge on KO"), /incorrect language badge/);
+assert.throws(() => verifyPostList(list.replace(badge, badge + badge), pair, "duplicate EN"), /badge count/);
 for (const item of pair) {
   assert.deepEqual(item.alternates.map(peer => peer.lang), ["en", "ko"]);
   assert.ok(item.alternates.some(peer => peer.canonicalUrl === item.canonicalUrl));
@@ -34,4 +43,4 @@ const mixed = renderRssFeed(pair, site);
 assert.ok(!mixed.includes("<language>"));
 for (const lang of ["en", "ko"]) assert.ok(mixed.includes(`<item xml:lang="${lang}">`));
 assert.ok(renderRssFeed([pair[0]], site).includes("<language>ko</language>"));
-console.log("[languages] reciprocal published pairs, invalid references, localized controls and mixed-language RSS passed");
+console.log("[languages] reciprocal published pairs, list badges, invalid references, localized controls and mixed-language RSS passed");

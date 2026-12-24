@@ -257,6 +257,20 @@ svg {
   text-transform: uppercase;
 }
 
+:is(h1, h2, h3, h4, h5, h6):lang(ko),
+:is(.intro p, .article-header p, .category-title, .category-description):lang(ko),
+:is(.post-title, .post-summary):lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* Keep long tokens from sizing the grid before they can wrap. */
+.article-header,
+.post-list-link {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: break-word;
+}
+
 h1 {
   margin: 0;
   color: var(--text);
@@ -331,17 +345,34 @@ h1 {
 
 .post-list-link {
   display: grid;
+  min-width: 0;
   gap: 0.5rem;
   color: inherit;
   text-decoration: none;
 }
 
 .post-title {
+  /* Reserve room for the hover arrow so it never occupies a line of its own. */
+  padding-inline-end: 1rem;
   color: var(--text);
   font-size: 1.34rem;
   font-weight: 760;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+}
+
+.post-lang-badge {
+  display: inline-block;
+  margin-inline-end: 0.45rem;
+  padding: 0.08rem 0.32rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-muted);
+  color: var(--accent-strong);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  vertical-align: 0.14em;
 }
 
 .post-title::after {
@@ -349,6 +380,7 @@ h1 {
   width: 0.42rem;
   height: 0.42rem;
   margin-left: 0.45rem;
+  margin-inline-end: -0.87rem;
   border-top: 1.5px solid currentColor;
   border-right: 1.5px solid currentColor;
   content: "";
@@ -474,6 +506,10 @@ a.post-tag:focus-visible {
   justify-content: space-between;
   gap: 1rem;
   padding: 1rem;
+}
+
+.category-list-link > span:first-child {
+  min-width: 0;
 }
 
 .category-list-link:hover,

@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { imageMetadata } from "astro/assets/utils";
+import { getNavigableTagCollections } from "../src/lib/tags.mjs";
+import { verifyPostList } from "./verify-post-list.mjs";
 
 const root = process.cwd();
 const dist = path.join(root, "dist");
@@ -369,6 +371,17 @@ if (fs.existsSync(implementationCategory)) {
 
 if (fs.existsSync(manifestPath)) {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const lists = new Map([["/notes/", manifest.posts]]);
+  for (const item of manifest.posts) {
+    const url = item.category.url;
+    if (!lists.has(url)) lists.set(url, []);
+    lists.get(url).push(item);
+  }
+  for (const tag of getNavigableTagCollections(manifest.posts)) lists.set(tag.url, tag.posts);
+  for (const [url, posts] of lists) {
+    verifyPostList(fs.readFileSync(path.join(dist, url, "index.html"), "utf8"), posts, url);
+  }
+
   const post = manifest.posts?.find((item) => item.slug === publishedSlug);
   if (!post) {
     fail("published post is missing from posts.manifest.json");

@@ -453,7 +453,7 @@ ${posts
     <span class="post-date"><time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time></span>
     <span class="post-copy">
       <a class="post-list-link" href="${escapeHtml(post.url)}" lang="${escapeHtml(post.lang)}">
-        <span class="post-title">${escapeHtml(post.title)}</span>
+        <span class="post-title">${post.lang === "en" ? '<span class="post-lang-badge" aria-label="English">EN</span>' : ""}${escapeHtml(post.title)}</span>
         <span class="post-summary">${escapeHtml(post.summary)}</span>
       </a>
       <span class="post-taxonomy">

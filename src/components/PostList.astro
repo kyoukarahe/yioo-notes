@@ -22,7 +22,7 @@ const tagLinks = new Map(
           </span>
           <span class="post-copy">
             <a class="post-list-link" href={post.url} lang={post.lang}>
-              <span class="post-title">{post.title}</span>
+              <span class="post-title">{post.lang === "en" && <span class="post-lang-badge" aria-label="English">EN</span>}{post.title}</span>
               <span class="post-summary">{post.summary}</span>
             </a>
             <span class="post-taxonomy">
