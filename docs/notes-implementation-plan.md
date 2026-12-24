@@ -689,3 +689,11 @@ For SEO mistakes:
   the first deployment can use explicit `index.html` objects if that is simpler.
 - `notes.yioo.link` may exist later as a preview or alias, but it is not
   required for the primary `yioo.link/notes` SEO goal.
+
+## Scheduled publication record
+
+The August 2026 release of `2026-08-25-cautious-fire-income-strategy`
+used the approved finance category. The publication workflow checks the
+approved article and assets, adds the disclosure once, and verifies the
+complete release against storage and live responses. The completed release
+is recorded in Phase 30 of `docs/progress.md`.

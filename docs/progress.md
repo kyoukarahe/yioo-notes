@@ -5,10 +5,19 @@
 - Operation: published both approved Korean posts (`2026-11-08-nikke-incident-account-recovery` and `2026-11-08-password-manager-keys-and-recovery`) with reciprocal `related` links and updated `scripts/verify-build.mjs` (`expectedRelated`). Total public posts: 22 (`AI와 구현 20`, `금융 2`). All 20 previous posts and private working drafts remain unchanged.
 - Slugs: `2026-11-08-nikke-incident-account-recovery` (https://yioo.link/notes/2026-11-08-nikke-incident-account-recovery/) and `2026-11-08-password-manager-keys-and-recovery` (https://yioo.link/notes/2026-11-08-password-manager-keys-and-recovery/). Publication date is `2026-12-24`; stable slugs retain `2026-11-08`. No new post-specific image assets.
 - AI disclosure: inserted exactly once at article end after explicit user approval: `Researched and drafted with OpenAI Codex using GPT-6 Astra (xhigh reasoning), revised with Antigravity using Gemini. Editorial review and final approval by Yioo.` Promoted Markdown, Astro/manual HTML, and both live URLs passed `verify_ai_disclosure.py` (`pass=true`, `marker_count=1`, `approved_line_count=1`, `footer_at_end=true`). Private `.sources.md` ledgers updated to `status: applied`.
-- Commands: `check`, `test:guide-steps`, `test:image-compare`, `test:languages`, `build`, `verify:build`, local `publish:posts -- --require-slug` (both slugs), AWS `--dry-run` (`AWS_PROFILE=codex-yioo-notes`, 45 uploads / 0 deletes), then `--upload --confirm-full-release`. Zero Astro errors/warnings (4 hints in private `_workspace/` scripts).
+- Commands: `check`, `test:guide-steps`, `test:image-compare`, `test:languages`, `build`, `verify:build`, local `publish:posts -- --require-slug` (both slugs), AWS `--dry-run` (`Notes AWS profile`, 45 uploads / 0 deletes), then `--upload --confirm-full-release`. Zero Astro errors/warnings. Four hints were limited to local working files.
 - Verification: both Astro and manual renderers pass. Full release has 267 files (110,283,642 bytes). Live HTTP readbacks returned 200 for both articles, `/notes/`, `styles.css`, `posts.manifest.json` (22 posts), `sitemap.xml`, `rss.xml`, `/notes/categories/implementation/`, `/notes/tags/security/`, `/notes/tags/account-recovery/`, and protected routes (`/`, `/api/health`, `/tools/`). Live Desktop (`1440x900`) and Mobile (`390x844`) browser verification passed on `/notes/`, both articles, and both new tag archives (2 posts each) with 0 horizontal overflow, 0 console errors, 0 4xx/5xx responses, reciprocal `같이 읽을 글` navigation, exact-once disclosure, and shared global footer.
-- Deployment/invalidation: `s3://yioo-notes/notes` (account `948654497054`, `ap-northeast-1`, versioning Enabled), CloudFront `EWYEJXEIKC81C`; `InvalidationId=I645TE443WYN8LAPWJJM2UA5VY` Completed. Logs saved in `_workspace/nikke-publish-2026-12-24-dryrun.log` and `_workspace/nikke-publish-2026-12-24-upload.log`.
+- Deployment/invalidation: deployed to the versioned Notes bucket. CloudFront invalidation completed. Dry-run and upload logs are retained locally.
 - Rollback: only if requested, revert this scoped publication commit, regenerate and review the full AWS dry-run before redeploying, or restore pre-deployment S3 object versions. Working drafts in `content/drafts/` and unrelated dirty files were preserved untouched.
+
+## 2026-11-16 — CI merge and production verification complete
+
+- Operation: merged PRs #1/#2; remote and original local main `cfbca2891715e202cae21fce158d6f0226a2cd35`. Final main run `43742701304` passed both Linux Compose/browser releases and Windows deployment guards. Initial intentional FAIL and restored PASS are recorded in the PR ledger.
+- Slugs: existing 20 public posts, no content or asset edits. CI-only follow-up has no production-source difference from the deployed `fca22ac`.
+- Commands: existing manual publisher local verification, guarded dry-run, then `--upload --confirm-full-release --no-wait` with the Notes-scoped AWS profile. Final preview and actual operation deleted zero files.
+- Verification: all 263 public HTTPS file hashes match the exact upload inventory; actual Chromium desktop/mobile navigation, KO/EN links, images, comparison controls and central shared footer passed. Root/Tools/API health/sitemap/RSS return 200; S3 index/RSS MIME, cache policy and new versions were read back. Node external-connection failures were isolated by using the Windows HTTP client for readback, without stubbing browser/network behavior. Publisher-generated manifest timestamp was reconciled against the original upload log rather than an earlier local build.
+- Deployment/invalidation: Completed, 2026-11-16 02:32 KST. Final browser PASS at 02:54 KST. Details: `docs/ops/notes-ci-preview-acceptance-20261116.ko.md`.
+- Rollback: pre-deployment S3 versions for all 263 files retained under the isolated worktree output. Local document backups and recovery stashes retained; all prior dirty text and other protected hashes preserved. No shared auth changes, local Docker installation, automatic CD, branch-protection change or Mail VM operation.
 
 ## 2026-11-16 — Local CI input boundary follow-up
 
@@ -23,6 +32,17 @@
 - Reports are limited to public manifests/screenshots, 20 MiB per renderer and seven-day retention. Full assets are approximately 104 MiB and are not duplicated as uploaded CI artifacts. Docker context excludes drafts/private/workspaces/auth data.
 - Hosted CI, Docker runtime, merge and deployment results will be recorded in the owning PR ledger and acceptance record after actual execution. Local Docker installation and branch-protection changes remain outside this change.
 - Hosted run `43740569428` passed all three jobs; artifact source is the PR merge ref `7c1d26899b58d63550eb8f2402c87ccb2fe8d811`, head `06bebff`. Intentional non-published input run `43740794102` failed as required on head `4f37f7d`; status restored before merge. Notes-scoped AWS dry-run passed with zero deletes after selecting the existing responsible AWS profile. No default/global credential repair was made.
+
+## 2026-11-16 — Hosted CI and Docker preview handoff review
+
+- The [preview plan](ops/notes-ci-preview-plan-20261116.ko.md) separates the
+  Linux renderer checks from the Windows deployment guards.
+
+## 2026-11-15 — Korean editorial review
+
+- Added paragraph-level review and guidance for retaining clear passages.
+  The [casebook](korean-editorial-examples.md) illustrates the review criteria.
+  Keep author feedback and working manuscripts local.
 
 ## 2026-10-15 — Publish six English SSR Card Maker guides
 
@@ -55,11 +75,32 @@
 - Repository boundary: the already-live household-robots article/assets were present but untracked before this task. They remain unchanged and included in the live release, but are not silently added to this SSR-only commit. A clean-checkout release still requires resolving that pre-existing source-tracking gap before any full sync.
 - Rollback: revert this publication commit only if requested, preserve all prior live sources (including the currently untracked robots article), regenerate, inspect the full AWS dry run, then deploy/invalidate. No rollback or source deletion was performed.
 
+## 2026-09-24 — Illustrated guides and comparisons
+
+- Checked the shared renderer's [illustrated steps](../design-docs/illustrated-guide-steps-2026-09-23.md)
+  and [image comparisons](../design-docs/enlarged-image-comparison-2026-09-24.md)
+  in desktop and mobile previews. The design records describe the test scope.
+
 Date started: 2026-06-26
 
 This file is the running implementation log for `yioo-notes`. Update it at the
 start and end of every phase so state survives context changes, agent handoffs,
 and deployment interruptions.
+
+## 2026-09-08 — Scheduled publishing
+
+- Verified the scheduled article's metadata and asset boundaries. Private
+  source records and candidate discussions stay outside the release.
+
+## 2026-09-08 Korean editorial rule for abstract arrival phrasing
+
+- Scope: author-requested addition to `docs/korean-editorial-guide.md`.
+- Added a contextual rule and review-checklist item for abstract `온다`
+  phrasing: state the actual impact, adoption timing, spread, or felt experience.
+  Preserve natural idioms and avoid changing factual effects into subjective
+  impressions or assuming an unverified English source.
+- Existing editorial changes are preserved. No article, installed skill,
+  production output, schedule, commit, or push is included in this change.
 
 ## 2026-09-04 AI image learning and credit publication
 
@@ -89,7 +130,7 @@ and deployment interruptions.
   (xhigh reasoning). Editorial review and final approval by Yioo.` appears
   exactly once in production Markdown, local HTML, authoritative S3 HTML, and
   the live URL.
-- Deployment/invalidation: account `948654497054`, bucket `yioo-notes`,
+- Deployment/invalidation: verified the expected account, bucket `yioo-notes`,
   region `ap-northeast-1`, versioning enabled, CloudFront
   `EWYEJXEIKC81C`; full-release preview was 17 uploads and zero deletions;
   invalidation `I8VM98B9JPYFL7LSO7ER20JS0N` completed.
@@ -97,6 +138,11 @@ and deployment interruptions.
   release without this slug, deploy with `--upload --confirm-full-release`,
   then verify the post is absent from S3, manifest, sitemap, RSS, index, and
   implementation archive while root, API, and tools remain healthy.
+
+## 2026-09-01 — Korean editing
+
+- Added guidance on preserving the author's conclusion and keeping revision
+  history separate from published prose.
 
 ## Current Status
 
@@ -1043,7 +1089,7 @@ Files changed:
 
 Related skill update:
 
-- `C:\Users\love_\.codex\skills\yioo-notes-apply\SKILL.md`
+- `%USERPROFILE%\.codex\skills\yioo-notes-apply\SKILL.md`
 
 Commands run:
 
@@ -1057,7 +1103,7 @@ Commands run:
   - `dist/notes/sitemap.xml`
   - `dist/notes/categories/index.html`
   - `dist/notes/categories/implementation/index.html`
-- `python C:\Users\love_\.codex\skills\.system\skill-creator\scripts\quick_validate.py C:\Users\love_\.codex\skills\yioo-notes-apply`
+- `python %USERPROFILE%\.codex\skills\.system\skill-creator\scripts\quick_validate.py %USERPROFILE%\.codex\skills\yioo-notes-apply`
 
 Verification:
 
@@ -1765,7 +1811,7 @@ Verification:
   errors, 0 warnings, and 0 hints. The full local release rendered 3 posts and
   15 files; `verify:build`, disclosure, manifest, sitemap, category, asset,
   private-output, and local-link checks passed.
-- AWS preflight confirmed account `948654497054`, versioned bucket
+- AWS preflight confirmed the expected account, versioned bucket
   `yioo-notes` in `ap-northeast-1`, and distribution `EWYEJXEIKC81C`. The
   complete preview contained 10 uploads and 0 deletions. The two existing post
   HTML upload actions were byte-identical timestamp reconciliations.
@@ -1789,6 +1835,16 @@ slug assertion, then publish with `--upload --confirm-full-release`; verify
 the slug is absent from S3, manifest, sitemap, category, and live URLs while
 root/API/tools remain healthy.
 Commit: This phase record is included in the scoped publication commit.
+
+### Phase 27. Schedule the data-canonical-before-formulas publication
+
+The August 26 release was scheduled after checking the approved text and
+assets. Phase 29 records publication and verification.
+
+### Phase 28. Schedule the cautious FIRE income strategy publication
+
+The August 27 release included the approved finance category. Phase 30
+records publication and verification.
 
 ### Phase 29. Publish the data-canonical-before-formulas essay
 
@@ -1835,7 +1891,7 @@ Verification:
 - The exact authorized `finance` object remained a local unstaged
   configuration change. No finance archive, category link, manifest category,
   sitemap entry, S3 prefix, or draft content entered the release.
-- AWS preflight confirmed account `948654497054`, versioned private bucket
+- AWS preflight confirmed the expected account, versioned private bucket
   `yioo-notes` in `ap-northeast-1`, and distribution `EWYEJXEIKC81C`. The
   complete preview contained 11 uploads and 0 deletions. Three existing post
   HTML actions were byte-identical timestamp reconciliations; the remaining
@@ -1909,7 +1965,7 @@ Verification:
   warnings, or hints. The local full release rendered 5 posts and 22 files;
   build, metadata, category, manifest, sitemap, disclosure, link, and
   private-output checks passed.
-- AWS preflight confirmed account `948654497054`, versioned private bucket
+- AWS preflight confirmed the expected account, versioned private bucket
   `yioo-notes` in `ap-northeast-1`, and distribution `EWYEJXEIKC81C`. The
   complete preview contained 13 explained uploads and 0 deletions.
 - S3 contains exactly 22 release objects with no extra or missing key; every
@@ -1976,7 +2032,7 @@ Verification:
 - Desktop 1440x1000 plus mobile 390x844 and 360x740 browser checks passed with
   zero horizontal overflow, failed images, console errors, or warnings. The
   design score is 93/100.
-- AWS preflight confirmed account `948654497054`, the versioned `yioo-notes`
+- AWS preflight confirmed the expected account, the versioned `yioo-notes`
   bucket in `ap-northeast-1`, and distribution `EWYEJXEIKC81C`. The full
   preview contained 18 explained uploads and zero deletions.
 - After invalidation, S3 contained exactly the same 28 files as the local
@@ -2031,7 +2087,7 @@ Verification:
 - Local browser checks covered the index and representative post at 1440x1000,
   390x844, and 360x740 with no required-width overflow, clipping, failed post
   image, console error, or warning. The design score is 94/100.
-- AWS preflight confirmed account `948654497054`, the versioned `yioo-notes`
+- AWS preflight confirmed the expected account, the versioned `yioo-notes`
   bucket in `ap-northeast-1`, and distribution `EWYEJXEIKC81C`. The complete
   preview contained 16 expected uploads and zero deletions.
 - S3 readback contained exactly the same 28 files as the local release with
@@ -2090,7 +2146,7 @@ Verification:
   manifest, 13-URL Notes sitemap, 6-item RSS, category, repeated-tag-only,
   static H2 TOC, fallback social image, related-link, footer, and private-output
   checks passed.
-- AWS preflight confirmed account `948654497054`, the versioned private
+- AWS preflight confirmed the expected account, the versioned private
   `yioo-notes` bucket in `ap-northeast-1`, and deployed distribution
   `EWYEJXEIKC81C`. The complete preview contained 18 explained uploads and zero
   deletions: 3 new artifacts, 6 generated aggregation changes, and 9 existing

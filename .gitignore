@@ -2,7 +2,21 @@ node_modules/
 dist/
 .astro/
 .playwright-cli/
+.playwright-mcp/
 output/
+_workspace/
+/_local/
+/findings.md
+/progress.md
+/task_plan.md
+/content/drafts/
+/content/private/
+/docs/post-todos/
+
+# Local operating records and manuscript comparisons
+/docs/ops/github-auth-notes-20261115.md
+/docs/research/korean-editorial-comparison-2026-11-15.md
+
 .env
 .env.*
 !.env.example
@@ -10,3 +24,14 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+*.log
+*.zip
+*.tgz
+*.tar
+*.gz
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.preview.html

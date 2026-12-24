@@ -10,6 +10,18 @@ This repository owns the static notes/blog implementation for
 - Do not change EC2, nginx, PM2, or mail-service runtime behavior here.
 - Keep drafts and private notes out of builds and deploys.
 
+## GitHub authentication (Notes only)
+
+- Run Git inside this repository. For GitHub CLI, use the sibling repository's
+  `..\yioo-link\scripts\github-auth\gh.ps1 -Repository yioo-notes` with
+  `-GhArguments`. Preserve other profiles and shared scripts. Do not change the
+  global login or persist tokens in the environment.
+- On provisioned machines, the Notes-only registration helper is
+  `_local/github-auth/register-notes-pat.cmd`. Use its masked dialog only.
+  Keep credentials out of chat, command arguments, files, logs and screenshots.
+- The helper and the local runbook at `docs/ops/github-auth-notes-20261115.md`
+  are excluded from version control and release inputs.
+
 ## Ownership
 
 - Published posts: `content/posts/`
