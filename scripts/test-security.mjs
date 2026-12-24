@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { svgoOptimizer } from "astro/config";
 import {
   renderMarkdownDocumentSafely,
   renderMarkdownSafely,
@@ -50,6 +51,17 @@ function readLog(filePath) {
 function assertNoAws(filePath, label) {
   assert.equal(readLog(filePath).split(/\r?\n/).some((line) => line.startsWith("aws ")), false, `${label} unexpectedly called AWS`);
 }
+
+// Public SVGs are copied as-is, so a normal build won't exercise SVGO's selector dependencies.
+const styledSvg = await svgoOptimizer({ plugins: ["inlineStyles"] }).optimize(
+  '<svg xmlns="http://www.w3.org/2000/svg"><style>g > path.mark:first-child { fill: red }</style>' +
+    '<g><path class="mark" d="M0 0h9v9Z"/><path class="mark" d="M10 10h9v9Z"/></g></svg>',
+  "selector.svg",
+);
+const paths = styledSvg.match(/<path\b[^>]*>/g);
+assert.equal(paths?.length, 2);
+assert.match(paths[0], /style="fill:red"/, "the matching path must receive the inline style");
+assert.doesNotMatch(paths[1], /fill:/, "the sibling must keep its original appearance");
 
 const rendered = renderMarkdownSafely([
   "<script>alert('raw')</script>",

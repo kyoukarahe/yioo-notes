@@ -1,5 +1,13 @@
 # Yioo Notes Progress
 
+## 2026-12-25 — YNOTES-5 dependency security and Astro 7
+
+- Verified locally from `2715d44` on Node 24.22.1 and npm 11.19.1. The locked Astro version moved from 5.18.2 to 7.5.3. A clean `npm ci` and `npm ls --all` passed. `npm audit --json` moved from 26 findings (2 critical, 17 high, 6 moderate, 1 low) to zero.
+- `sync:styles`, `check` (0 errors, 0 warnings, 4 local workspace hints), `test:security` including Windows guards, `test:guide-steps`, `test:image-compare`, `test:languages`, `build` and `publish:posts` passed. Ran `verify:build` on each renderer before replacing its output.
+- Compared all 267 manual release files (110,286,367 bytes) by SHA-256 against the pre-upgrade publisher. Only the value of `generatedAt` in `posts.manifest.json` differed. All 34 HTML files, CSS, XML and assets were byte-identical.
+- Astro and manual output matched on body element order, attributes and trimmed text nodes for all 34 pages. Chromium followed the index to the Korean SSR Card Maker guide and its English translation at 1440×900 and 390×844. All six paired screenshots matched. Both indexes had six English-only badges, Korean headings retained `keep-all`, and no clipping, overflow, failed images, console, page or HTTP errors were observed.
+- This entry belongs to the local dependency commit. The post-commit source check records its SHA and clean state in `output/ci/source.json`. Push, hosted CI, production verification and any release remain with the coordinator. No upload or invalidation. To roll back, revert this commit and run `npm ci` with the restored lockfile, accounting for the original advisories.
+
 ## 2026-12-24 — Publish NIKKE incident and credential management posts
 
 - Operation: published both approved Korean posts (`2026-11-08-nikke-incident-account-recovery` and `2026-11-08-password-manager-keys-and-recovery`) with reciprocal `related` links and updated `scripts/verify-build.mjs` (`expectedRelated`). Total public posts: 22 (`AI와 구현 20`, `금융 2`). All 20 previous posts and private working drafts remain unchanged.

@@ -1,5 +1,12 @@
 # Yioo Notes Findings
 
+## 2026-12-25 — YNOTES-5 build dependencies
+
+- Astro 7.5.3 requires Node ≥22.23.4 and npm ≥9.6.5. Both CI jobs and both Docker stages already use Node 24.22.1. The build wrapper now resolves the CLI from Astro's package metadata. TypeScript 6 supports the checker’s peer range and uses a relative alias without `baseUrl`. The Notes loaders read published Markdown directly via gray-matter and Marked. There are no legacy collections, custom Zod schemas or Vite plugins to migrate.
+- The static site serves files only. The original critical `astro` and `vite` findings affected installed build and development tools. Other build dependencies included `sharp`, `devalue`, `http-cache-semantics`, `zod`, `zod-to-ts`, `esbuild`, `postcss`, `nanoid`, `source-map-js`, `semver`, `smol-toml`, `hast-util-from-html`, `hast-util-raw` and `parse5`. The checker's language tooling brought in `@astrojs/language-server`, `volar-service-yaml`, `yaml-language-server`, `yaml` and `fast-uri`. The manual publisher also parsed frontmatter through `gray-matter` 4.0.3, whose compatible `js-yaml` is now 3.15.3.
+- A normal audit fix left five findings in Astro's SVG chain and the forced fix proposed a downgrade to Astro 5.15.9. Only `svgo@4.1.0` overrides its selector dependencies to `css-select@7.0.0` and `css-what@8.1.0`, resolving `domutils@4.1.2` through css-select's own range. These are cross-major updates. SVGO uses supported ESM exports and Astro's Node minimum exceeds the packages' Node 20.19 minimum. All seven public SVGs and eight selector cases produced identical optimizer results before and after the overrides. The security suite exercises selector matching through Astro’s optimizer because public files bypass optimization. Recheck the overrides on the next SVGO update and remove them when upstream dependencies are clean.
+- Playwright 1.65.1 used cached Chromium revision 1255. Version 1.66.1 needs revision 1260. Local headless checks require only the matching shell. A Linux x64 glibc install with scripts disabled resolved all seven platform-specific packages from the lockfile on Windows. Docker and hosted execution require separate verification.
+
 ## 2026-11-16 — CI isolation and verification boundaries
 
 - Manual publishing and the existing security regression both regenerate `dist/notes`. Isolated renderer jobs prevent a later build from hiding the first renderer's result. Each image serves the exact verified output and HTTP SHA-256 readback covers every release file.

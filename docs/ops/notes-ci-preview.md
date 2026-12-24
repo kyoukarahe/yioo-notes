@@ -46,7 +46,7 @@ negative dry-run case before any AWS call.
 ## Versions and permissions
 
 - Node 24.22.1; official `bookworm-slim` multi-platform digest pinned in Dockerfile.
-- Playwright 1.65.1 and its Chromium are locked together. One browser at a time,
+- Playwright 1.66.1 and Chromium revision 1260 are locked together. One browser at a time,
   five-minute browser budget, 20-minute Linux job and 10-minute Windows job.
 - Official actions/checkout v7.0.1, setup-node v7.1.0 and upload-artifact v7.0.2
   full commit SHAs were resolved from official GitHub release/tag APIs on
@@ -83,7 +83,7 @@ No Docker engine installation is part of this change.
 npm.cmd ci
 npm.cmd run ci:source
 npm.cmd run ci:verify -- --renderer astro
-npx.cmd --no-install playwright install chromium
+npx.cmd --no-install playwright install --only-shell chromium
 npm.cmd run ci:browser
 npm.cmd run test:security   # Windows only; overwrites local generated output
 ```
