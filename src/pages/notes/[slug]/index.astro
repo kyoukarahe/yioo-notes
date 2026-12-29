@@ -4,7 +4,7 @@ import ArticleToc from "../../../components/ArticleToc.astro";
 import RelatedPosts from "../../../components/RelatedPosts.astro";
 import { getAllPosts, getPostBySlug, getRelatedPosts } from "../../../lib/posts";
 import { getNavigableTagCollections, tagSlug } from "../../../lib/tags.mjs";
-import { categoryLabel, languageName } from "../../../lib/languages.mjs";
+import { uiText, categoryLabel, languageName } from "../../../lib/languages.mjs";
 
 export function getStaticPaths() {
   return getAllPosts().map((post) => ({
@@ -58,8 +58,8 @@ const structuredData = {
 >
   <article class="article">
     <header class="article-header">
-      <a class="back-link" href="/notes/">{post.lang === "en" ? "All posts" : "글 목록"}</a>
-      {post.alternates.length > 0 && <nav class="article-languages" aria-label={post.lang === "en" ? "Article language" : "글 언어"}>
+      <a class="back-link" href="/notes/">{uiText(post.lang).allPosts}</a>
+      {post.alternates.length > 0 && <nav class="article-languages" aria-label={uiText(post.lang).articleLanguage}>
         {post.alternates.map((peer) => peer.lang === post.lang
           ? <span lang={peer.lang} aria-current="page">{languageName(peer.lang)}</span>
           : <a href={peer.url} lang={peer.lang} hreflang={peer.lang} rel="alternate">{languageName(peer.lang)}</a>)}
@@ -70,7 +70,7 @@ const structuredData = {
         <time datetime={post.date}>{post.date}</time>
         <a href={post.category.url}>{categoryLabel(post.category, post.lang)}</a>
         {post.tags.length > 0 && (
-          <span class="post-tags" aria-label={post.lang === "en" ? `Tags for ${post.title}` : `${post.title}의 태그`}>
+          <span class="post-tags" aria-label={uiText(post.lang).tags(post.title)}>
             {post.tags.map((tag) => {
               const href = tagLinks.get(tagSlug(tag));
               return href ? <a class="post-tag" href={href}>{tag}</a> : <span class="post-tag">{tag}</span>;

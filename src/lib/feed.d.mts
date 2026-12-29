@@ -1,5 +1,7 @@
+import type { Language } from "./languages.mjs";
+
 export type RssPost = {
-  lang?: "ko" | "en";
+  lang?: Language;
   title: string;
   date: string;
   updated?: string;

@@ -1,5 +1,10 @@
 # Yioo Notes Findings
 
+## 2026-12-30 — Japanese article rendering
+
+- Both renderers resolve translations directly against the published original. Guide and print-material editions can arrive independently, so browser checks discover translations by `translationOf` per guide. Keep new screenshot names aligned with the CI artifact allowlist.
+- SSR Card Maker uses `エンボス・デボス` for the group and `なし`, `エンボス`, `デボス` for the states. See Tools `js/i18n/ssr-copy-ja.js` and `js/i18n/ssr-card-maker-physical-copy.js`. The parenthetical 凸 and 凹 belong to text geometry settings.
+
 ## 2026-12-25 — YNOTES-5 build dependencies
 
 - Astro 7.5.3 requires Node ≥22.23.4 and npm ≥9.6.5. Both CI jobs and both Docker stages already use Node 24.22.1. The build wrapper now resolves the CLI from Astro's package metadata. TypeScript 6 supports the checker’s peer range and uses a relative alias without `baseUrl`. The Notes loaders read published Markdown directly via gray-matter and Marked. There are no legacy collections, custom Zod schemas or Vite plugins to migrate.

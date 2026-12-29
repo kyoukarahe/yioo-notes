@@ -1,5 +1,13 @@
 # Yioo Notes Progress
 
+## 2026-12-30 — YNOTES-6 Stage 1
+
+- Started from ad00654 with a clean working tree and both YNOTES-2 draft hashes matching. Scope is local Japanese rendering and validation for Astro and the manual publisher. Article authoring, Tools changes and release are separate.
+- Shared language labels, list badges and comparison controls now cover Korean, English and Japanese. The existing alphabetical alternate order gives en, ja, ko. Browser CI uses the served manifest to find each guide’s translations and exercises both comparison types per edition.
+- Local `sync:styles`, `check` (0 errors, 0 warnings, 4 existing workspace hints), `test:security`, `test:guide-steps`, `test:image-compare`, `test:languages`, `build` and `publish:posts` passed. Each renderer passed `verify:build` independently. All 34 pages for the 22 published articles matched on body structure, attributes and trimmed text.
+- An isolated temporary copy used two Japanese test inputs alongside the published articles. All 36 page bodies matched. Chromium passed at 1440×900 and 390×900 for both renderers, including badges, language links, wrapping, images, two- and three-state controls and local fallback footers. Both artifact checks passed. All Japanese screenshots matched byte-for-byte. One English relief button edge differed by up to two color levels across 14 pixels. Evidence is local under `output/playwright/ynotes6/`.
+- This local commit contains Stage 1 only. No push, upload or invalidation. Revert this commit to roll back. The shared production footer and published Japanese guides remain outside this verification.
+
 ## 2026-12-25 — YNOTES-5 dependency security and Astro 7
 
 - Verified locally from `2715d44` on Node 24.22.1 and npm 11.19.1. The locked Astro version moved from 5.18.2 to 7.5.3. A clean `npm ci` and `npm ls --all` passed. `npm audit --json` moved from 26 findings (2 critical, 17 high, 6 moderate, 1 low) to zero.

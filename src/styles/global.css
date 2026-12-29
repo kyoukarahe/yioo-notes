@@ -264,6 +264,18 @@ svg {
   overflow-wrap: break-word;
 }
 
+/* Keep Japanese line breaks natural, including mixed-script titles and TOC links. */
+.post-list-link:lang(ja),
+.article:lang(ja),
+.related-posts:lang(ja) {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.article-toc:lang(ja) ol {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Keep long tokens from sizing the grid before they can wrap. */
 .article-header,
 .post-list-link {

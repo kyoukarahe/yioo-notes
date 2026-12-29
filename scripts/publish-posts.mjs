@@ -8,7 +8,7 @@ import { renderMarkdownDocumentSafely, serializeJsonForScript } from "../src/lib
 import { getNavigableTagCollections, tagSlug } from "../src/lib/tags.mjs";
 import { renderRssFeed } from "../src/lib/feed.mjs";
 import { syncStyles } from "./sync-styles.mjs";
-import { postLanguage, translationSource, attachLanguageAlternates, languageName, ogLocale, categoryLabel, navLabel, footerLabel } from "../src/lib/languages.mjs";
+import { languageBadge, uiText, postLanguage, translationSource, attachLanguageAlternates, languageName, ogLocale, categoryLabel, navLabel, footerLabel } from "../src/lib/languages.mjs";
 
 const root = process.cwd();
 const siteConfig = JSON.parse(fs.readFileSync(path.join(root, "src", "config", "site.config.json"), "utf8"));
@@ -322,7 +322,7 @@ function renderNav(currentPath, lang = "ko") {
     .join("");
 
   return `<header class="site-header">
-  <nav class="site-nav" aria-label="${lang === "en" ? "Main navigation" : "주요 메뉴"}">
+  <nav class="site-nav" aria-label="${uiText(lang).mainNavigation}">
     <a class="brand" href="/notes/">
       <span class="brand-mark" aria-hidden="true">Y</span>
       <span>${escapeHtml(siteConfig.title)}</span>
@@ -342,7 +342,7 @@ function renderFooter(lang = "ko") {
 
   return `<footer class="site-footer" data-yioo-global-footer-fallback>
   <div class="site-footer-inner">
-    <nav class="footer-nav" aria-label="${lang === "en" ? "Footer navigation" : "하단 메뉴"}">${links}</nav>
+    <nav class="footer-nav" aria-label="${uiText(lang).footerNavigation}">${links}</nav>
     <p class="footer-copyright">${escapeHtml(siteConfig.footer.copyright)}</p>
   </div>
 </footer>`;
@@ -426,7 +426,7 @@ function renderLayout({
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#content">${lang === "en" ? "Skip to content" : "본문으로 건너뛰기"}</a>
+  <a class="skip-link" href="#content">${uiText(lang).skipToContent}</a>
   ${renderNav(currentPath, lang)}
   <main id="content" class="page-shell">
     ${body}
@@ -453,14 +453,14 @@ ${posts
     <span class="post-date"><time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time></span>
     <span class="post-copy">
       <a class="post-list-link" href="${escapeHtml(post.url)}" lang="${escapeHtml(post.lang)}">
-        <span class="post-title">${post.lang === "en" ? '<span class="post-lang-badge" aria-label="English">EN</span>' : ""}${escapeHtml(post.title)}</span>
+        <span class="post-title">${languageBadge(post.lang)}${escapeHtml(post.title)}</span>
         <span class="post-summary">${escapeHtml(post.summary)}</span>
       </a>
       <span class="post-taxonomy">
         <a class="post-category" href="${escapeHtml(post.category.url)}">${escapeHtml(post.category.label)}</a>
         ${
           post.tags.length > 0
-            ? `<span class="post-tags" aria-label="${escapeHtml(post.title)}의 태그">${post.tags
+            ? `<span class="post-tags" lang="${escapeHtml(post.lang)}" aria-label="${escapeHtml(uiText(post.lang).tags(post.title))}">${post.tags
                 .map((tag) => {
                   const href = tagLinks.get(tagSlug(tag));
                   return href
@@ -679,8 +679,8 @@ function renderArticleToc(headings, lang = "ko") {
   }
 
   return `<details class="article-toc" open>
-  <summary>${lang === "en" ? "On this page" : "이 글의 목차"}</summary>
-  <nav aria-label="${lang === "en" ? "Table of contents" : "글 목차"}">
+  <summary>${uiText(lang).onThisPage}</summary>
+  <nav aria-label="${uiText(lang).tableOfContents}">
     <ol>
       ${items.map((heading) => `<li><a href="#${escapeHtml(heading.id)}">${escapeHtml(heading.text)}</a></li>`).join("\n      ")}
     </ol>
@@ -696,8 +696,8 @@ function renderRelatedPosts(post, allPosts) {
   }
 
   return `<aside class="related-posts" aria-labelledby="related-posts-title">
-  <p class="eyebrow">${post.lang === "en" ? "Keep reading" : "이어 읽기"}</p>
-  <h2 id="related-posts-title">${post.lang === "en" ? "Related posts" : "같이 읽을 글"}</h2>
+  <p class="eyebrow">${uiText(post.lang).keepReading}</p>
+  <h2 id="related-posts-title">${uiText(post.lang).relatedPosts}</h2>
   <ul>
     ${relatedPosts.map((related) => `<li><a href="${escapeHtml(related.url)}">${escapeHtml(related.title)}</a></li>`).join("\n    ")}
   </ul>
@@ -727,8 +727,8 @@ function renderPost(post) {
   };
   const body = `<article class="article">
   <header class="article-header">
-    <a class="back-link" href="/notes/">${post.lang === "en" ? "All posts" : "글 목록"}</a>
-    ${post.alternates.length ? `<nav class="article-languages" aria-label="${post.lang === "en" ? "Article language" : "글 언어"}">${post.alternates.map(peer => peer.lang === post.lang
+    <a class="back-link" href="/notes/">${uiText(post.lang).allPosts}</a>
+    ${post.alternates.length ? `<nav class="article-languages" aria-label="${uiText(post.lang).articleLanguage}">${post.alternates.map(peer => peer.lang === post.lang
       ? `<span lang="${escapeHtml(peer.lang)}" aria-current="page">${languageName(peer.lang)}</span>`
       : `<a href="${escapeHtml(peer.url)}" lang="${escapeHtml(peer.lang)}" hreflang="${escapeHtml(peer.lang)}" rel="alternate">${languageName(peer.lang)}</a>`).join("")}</nav>` : ""}
     <h1>${escapeHtml(post.title)}</h1>
@@ -738,7 +738,7 @@ function renderPost(post) {
       <a href="${escapeHtml(post.category.url)}">${escapeHtml(categoryLabel(post.category, post.lang))}</a>
       ${
         post.tags.length > 0
-          ? `<span class="post-tags" aria-label="${escapeHtml(post.lang === "en" ? `Tags for ${post.title}` : `${post.title}의 태그`)}">${post.tags
+          ? `<span class="post-tags" aria-label="${escapeHtml(uiText(post.lang).tags(post.title))}">${post.tags
               .map((tag) => {
                 const href = tagLinks.get(tagSlug(tag));
                 return href

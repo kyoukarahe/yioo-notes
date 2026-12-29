@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { imageMetadata } from "astro/assets/utils";
 import { getNavigableTagCollections } from "../src/lib/tags.mjs";
+import { attachLanguageAlternates, footerLabel, languageName, ogLocale, postLanguage, uiText } from "../src/lib/languages.mjs";
 import { verifyPostList } from "./verify-post-list.mjs";
 
 const root = process.cwd();
@@ -154,15 +155,20 @@ for (const htmlPath of walk(path.join(dist, "notes")).filter((filePath) => fileP
     fail(`${label} must contain exactly one global footer, found ${footerCount}`);
     continue;
   }
-  const english = html.includes('<html lang="en">');
-  if (!html.includes(`<nav class="footer-nav" aria-label="${english ? "Footer navigation" : "하단 메뉴"}">`)) {
+  const lang = postLanguage(html.match(/<html lang="([^"]+)">/)?.[1]);
+  const ui = uiText(lang);
+  if (!html.includes(`<nav class="site-nav" aria-label="${ui.mainNavigation}">`) ||
+      !html.includes(`<a class="skip-link" href="#content">${ui.skipToContent}</a>`)) {
+    fail(`${label} localized navigation is missing`);
+  }
+  if (!html.includes(`<nav class="footer-nav" aria-label="${ui.footerNavigation}">`)) {
     fail(`${label} global footer navigation is missing`);
   }
   if ([...html.matchAll(/<span class="footer-separator" aria-hidden="true">\|<\/span>/g)].length !== 5) {
     fail(`${label} global footer separators are missing or incorrect`);
   }
-  const footerLinks = english ? [["/", "Yioo Home"], ["/tools/", "Tools"], ["/notes/", "Notes"], ["/terms.html", "Terms"], ["/privacy_policy.html", "Privacy Policy"], ["/contact.html", "Contact"]] : expectedFooterLinks;
-  for (const [href, text] of footerLinks) {
+  for (const [href, labelText] of expectedFooterLinks) {
+    const text = footerLabel({href, label: labelText}, lang);
     const link = `<a class="footer-link" href="${href}">${text}</a>`;
     if (!html.includes(link)) {
       fail(`${label} global footer link is missing: ${href}`);
@@ -186,19 +192,45 @@ for (const htmlPath of walk(path.join(dist, "notes")).filter((filePath) => fileP
   }
 }
 
-function verifyPostHtml(postPath, slug, canonical, imagePaths) {
-  if (!fs.existsSync(postPath)) {
-    return;
+function verifyPostHtml(postHtml, {slug, lang, canonicalUrl: canonical, alternates}) {
+  const ui = uiText(lang);
+  for (const fragment of [
+    `<html lang="${lang}">`,
+    `<meta property="og:locale" content="${ogLocale(lang)}">`,
+    `"inLanguage":"${lang}"`,
+    `<a class="back-link" href="/notes/">${ui.allPosts}</a>`,
+  ]) {
+    if (!postHtml.includes(fragment)) fail(`${slug} missing localized article markup: ${fragment}`);
   }
-
-  const postHtml = fs.readFileSync(postPath, "utf8");
+  const headLinks = [...postHtml.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)];
+  const switcher = postHtml.match(/<nav class="article-languages"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
+  if (headLinks.length !== alternates.length || Boolean(switcher) !== Boolean(alternates.length)) {
+    fail(`${slug} alternate count or language switcher is incorrect`);
+  }
+  if (switcher && !switcher.includes(`aria-label="${ui.articleLanguage}"`)) fail(`${slug} language switcher label is incorrect`);
+  for (const [index, peer] of alternates.entries()) {
+    if (headLinks[index]?.[1] !== peer.lang || headLinks[index]?.[2] !== peer.canonicalUrl) {
+      fail(`${slug} incorrect reciprocal alternate for ${peer.lang}`);
+    }
+    const current = peer.lang === lang;
+    const link = current
+      ? `<span lang="${lang}" aria-current="page">${languageName(lang)}</span>`
+      : `<a href="${peer.url}" lang="${peer.lang}" hreflang="${peer.lang}" rel="alternate">${languageName(peer.lang)}</a>`;
+    if (!switcher.includes(link)) fail(`${slug} missing visible language link for ${peer.lang}`);
+    if (!current && !postHtml.includes(`<meta property="og:locale:alternate" content="${ogLocale(peer.lang)}">`)) {
+      fail(`${slug} missing alternate locale for ${peer.lang}`);
+    }
+  }
   if (!postHtml.includes(`<link rel="canonical" href="${canonical}">`)) {
     fail(`${slug} canonical URL is missing or incorrect`);
   }
   if (!postHtml.includes(`<meta property="og:url" content="${canonical}">`)) {
     fail(`${slug} og:url is missing or incorrect`);
   }
-  for (const imagePath of imagePaths) {
+  for (const imagePath of slug === publishedSlug ? [
+    `/notes/assets/posts/${publishedSlug}/cover.webp`,
+    `/notes/assets/posts/${publishedSlug}/memory-layers.webp`,
+  ] : []) {
     if (!postHtml.includes(imagePath)) {
       fail(`${slug} image path is missing: ${imagePath}`);
     }
@@ -216,7 +248,7 @@ function verifyPostHtml(postPath, slug, canonical, imagePaths) {
     if (!postHtml.includes('<details class="article-toc" open>')) {
       fail(`${slug} automatic article TOC is missing`);
     }
-    if (!postHtml.includes('<nav aria-label="글 목차">')) {
+    if (!postHtml.includes(`<nav aria-label="${ui.tableOfContents}">`) || !postHtml.includes(`<summary>${ui.onThisPage}</summary>`)) {
       fail(`${slug} semantic TOC navigation is missing`);
     }
     for (const id of headingIds) {
@@ -262,16 +294,6 @@ async function verifySocialMetadata(html, label, expectedImageUrl) {
     fail(`${label} twitter:image:alt is missing or empty`);
   }
 }
-
-verifyPostHtml(
-  publishedPost,
-  publishedSlug,
-  publishedCanonical,
-  [
-    `/notes/assets/posts/${publishedSlug}/cover.webp`,
-    `/notes/assets/posts/${publishedSlug}/memory-layers.webp`,
-  ],
-);
 
 if (fs.existsSync(notesIndex)) {
   const indexHtml = fs.readFileSync(notesIndex, "utf8");
@@ -371,6 +393,7 @@ if (fs.existsSync(implementationCategory)) {
 
 if (fs.existsSync(manifestPath)) {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  attachLanguageAlternates(manifest.posts);
   const lists = new Map([["/notes/", manifest.posts]]);
   for (const item of manifest.posts) {
     const url = item.category.url;
@@ -394,20 +417,11 @@ if (fs.existsSync(manifestPath)) {
   for (const item of manifest.posts ?? []) {
     const htmlPath = path.join(dist, "notes", item.slug, "index.html");
     if (!fs.existsSync(htmlPath)) {
+      fail(`${item.slug} article page is missing`);
       continue;
     }
     const html = fs.readFileSync(htmlPath, "utf8");
-    const lang = item.lang ?? "ko";
-    if (!html.includes(`<html lang="${lang}">`)) fail(`${item.slug} has incorrect page language`);
-    const source = item.translationOf ? manifest.posts.find(peer => peer.slug === item.translationOf) : item;
-    const translations = manifest.posts.filter(peer => peer.translationOf === source?.slug);
-    if (item.translationOf && !source) fail(`${item.slug} translation source is missing`);
-    if (translations.length) {
-      for (const peer of [source, ...translations]) {
-        if (!html.includes(`hreflang="${peer.lang ?? "ko"}" href="${peer.canonicalUrl}"`)) fail(`${item.slug} missing reciprocal alternate ${peer.slug}`);
-      }
-      if (!html.includes('class="article-languages"')) fail(`${item.slug} missing visible language links`);
-    }
+    verifyPostHtml(html, item);
     const expectedImageUrl = item.socialImage
       ? new URL(item.socialImage, "https://yioo.link").toString()
       : fallbackSocialImageUrl;
@@ -419,6 +433,11 @@ if (fs.existsSync(manifestPath)) {
     if (related.length > 0) {
       if (!html.includes('<aside class="related-posts" aria-labelledby="related-posts-title">')) {
         fail(`${item.slug} related-post section is missing`);
+      }
+      const ui = uiText(item.lang);
+      if (!html.includes(`<p class="eyebrow">${ui.keepReading}</p>`) ||
+          !html.includes(`<h2 id="related-posts-title">${ui.relatedPosts}</h2>`)) {
+        fail(`${item.slug} related-post labels are incorrect`);
       }
       for (const relatedSlug of related) {
         if (!html.includes(`href="/notes/${relatedSlug}/"`)) {

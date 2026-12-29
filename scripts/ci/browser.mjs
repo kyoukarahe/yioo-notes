@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
+import { uiText } from '../../src/lib/languages.mjs';
 import { serve } from './serve.mjs';
 import { hash, json } from './lib.mjs';
 
@@ -15,12 +16,24 @@ const guide = '/notes/2026-09-23-ssr-card-maker-guide/';
 const materials = '/notes/2026-09-23-ssr-card-maker-print-materials/';
 try {
   // Read the actual preview responses, not a rebuilt copy or fixture server.
+  let posts;
   for (const [file, digest] of Object.entries(release.files)) {
     const response = await fetch(`${base}/notes/${file}`, { signal: AbortSignal.timeout(20_000) });
     assert.equal(response.status, 200, file);
-    assert.equal(hash(Buffer.from(await response.arrayBuffer())), digest, `Served release differs: ${file}`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(hash(bytes), digest, `Served release differs: ${file}`);
+    if (file === 'posts.manifest.json') posts = JSON.parse(bytes).posts;
   }
   report.checks.push(`All ${Object.keys(release.files).length} served file hashes match the verified release`);
+  function editions(url) {
+    const source = posts.find(post => post.url === url);
+    assert.equal(source?.lang, 'ko', url);
+    const translations = posts.filter(post => post.translationOf === source.slug);
+    assert.ok(translations.some(post => post.lang === 'en'), `Missing English edition of ${url}`);
+    return [source, ...translations];
+  }
+  const guides = editions(guide);
+  const printGuides = editions(materials);
   for (const width of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
     // Do not generate analytics/ad events during production verification.
@@ -40,8 +53,8 @@ try {
         assert.ok(await page.locator('link[data-yioo-global-footer-style]').evaluate(link => Boolean(link.sheet)));
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${label}: horizontal overflow at ${width}`);
-      const clipped = await page.locator('h1, .article-content p, .article-content h2, .back-link, .article-languages').evaluateAll(elements => elements.filter(el => {
-        const r = el.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > innerWidth + 1);
+      const clipped = await page.locator('h1, .nav-links, .nav-links a, .footer-nav a, .post-list-link, .post-title, .article-content p, .article-content h2, .back-link, .article-languages, .article-toc li').evaluateAll(elements => elements.filter(el => {
+        const r = el.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1);
       }).map(el => el.textContent.slice(0, 80)));
       assert.deepEqual(clipped, [], `${label}: clipped content`);
       await page.waitForFunction(() => [...document.images].every(img => img.complete && img.naturalWidth > 0));
@@ -60,6 +73,15 @@ try {
       assert.equal(await page.locator('.footer-nav a').count(), 6);
     }
     await layout('index');
+    const rows = await page.locator('.post-list-link').evaluateAll(links => links.map(link => ({
+      lang: link.lang, badges: [...link.querySelectorAll('.post-lang-badge')].map(el => el.textContent),
+      wordBreak: getComputedStyle(link.querySelector('.post-title')).wordBreak,
+    })));
+    assert.equal(rows.length, posts.length);
+    for (const {lang, badges, wordBreak} of rows) {
+      assert.deepEqual(badges, lang === 'ko' ? [] : [lang.toUpperCase()]);
+      assert.equal(wordBreak, lang === 'ko' ? 'keep-all' : 'normal');
+    }
     await follow(page.locator(`.post-list-link[href="${guide}"]`), guide);
     assert.equal(await page.locator('html').getAttribute('lang'), 'ko');
     await layout('guide');
@@ -70,11 +92,14 @@ try {
     assert.equal(decodeURIComponent(new URL(page.url()).hash), anchor);
     const heading = page.locator(`[id="${anchor.slice(1)}"]`);
     assert.equal(await heading.isVisible(), true);
-    const english = page.locator('.article-languages a[hreflang="en"]');
-    await follow(english, guide.replace(/\/$/, '-en/'));
-    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
-    await layout('guide-en');
-    await follow(page.locator('.article-languages a[hreflang="ko"]'), guide);
+    for (const {lang, url} of guides.slice(1)) {
+      await follow(page.locator(`.article-languages a[hreflang="${lang}"]`), url);
+      assert.equal(await page.locator('html').getAttribute('lang'), lang);
+      assert.equal(await page.locator('.back-link').innerText(), uiText(lang).allPosts);
+      assert.equal(await page.locator('.article-toc summary').innerText(), uiText(lang).onThisPage);
+      await layout(`guide-${lang}`);
+      await follow(page.locator('.article-languages a[hreflang="ko"]'), guide);
+    }
     const category = page.locator('.article-meta > a').first();
     await follow(category, await category.getAttribute('href'));
     assert.ok(await page.locator('.post-list-link').count() > 0);
@@ -88,25 +113,32 @@ try {
     const related = page.locator('.related-posts a').first();
     await follow(related, await related.getAttribute('href'));
     assert.ok(await page.locator('.article-content').innerText());
-    // Enter both comparison guides through the public index.
-    for (const [url, relief] of [[materials, false], [materials.replace(/\/$/, '-en/'), true]]) {
+    // Exercise both controls in every published print guide, including partial rollouts.
+    for (const {url, lang} of printGuides) {
       await page.goto(`${base}/notes/`);
       await follow(page.locator(`.post-list-link[href="${url}"]`), url);
-      const comparison = page.locator(relief ? '.image-compare--relief' : '.image-compare').first();
-      assert.equal(await comparison.count(), 1, `Missing comparison group: ${url}`);
-      const labels = comparison.locator('label');
-      const count = await labels.count();
-      assert.equal(count, relief ? 3 : 2);
-      for (let i = 0; i < count; i++) {
-        await labels.nth(i).click();
-        assert.equal(await comparison.locator('input').nth(i).isChecked(), true);
-        assert.equal(await comparison.locator('.image-compare__panel').nth(i).isVisible(), true);
-        assert.equal(await comparison.locator('.image-compare__panel:visible').count(), 1);
+      assert.equal(await page.locator('html').getAttribute('lang'), lang);
+      const ui = uiText(lang);
+      for (const [kind, selector, legend, states] of [
+        ['materials', '.image-compare:not(.image-compare--relief)', ui.imageComparison, [ui.before, ui.after]],
+        ['relief', '.image-compare--relief', ui.reliefComparison, [ui.normal, ui.emboss, ui.deboss]],
+      ]) {
+        const comparison = page.locator(selector).first();
+        assert.equal(await comparison.count(), 1, `Missing comparison group: ${url}`);
+        assert.equal(await comparison.locator('legend').innerText(), legend);
+        const labels = comparison.locator('label');
+        assert.deepEqual(await labels.allTextContents(), states);
+        for (let i = 0; i < states.length; i++) {
+          await labels.nth(i).click();
+          assert.equal(await comparison.locator('input').nth(i).isChecked(), true);
+          assert.equal(await comparison.locator('.image-compare__panel').nth(i).isVisible(), true);
+          assert.equal(await comparison.locator('.image-compare__panel:visible').count(), 1);
+        }
+        await layout(lang === 'ko' ? kind : `${kind}-${lang}`);
       }
-      await layout(relief ? 'relief' : 'materials');
     }
     assert.deepEqual(errors, [], `Browser errors at ${width}`);
-    report.checks.push(`${width}px: index, KO/EN, category/tag/related/TOC navigation, images and 2/3-state comparison controls`);
+    report.checks.push(`${width}px: index, guides (${guides.map(post => post.lang)}), category/tag/related/TOC navigation, images and 2/3-state comparisons (${printGuides.map(post => post.lang)})`);
     await context.close();
   }
   report.passed = true;

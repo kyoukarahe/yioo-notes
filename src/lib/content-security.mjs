@@ -1,3 +1,4 @@
+import { uiText } from "./languages.mjs";
 import { Renderer, marked } from "marked";
 
 const linkSchemes = new Set(["http:", "https:", "mailto:", "tel:"]);
@@ -93,6 +94,7 @@ function comparisonCrop(title) {
 }
 
 export function renderMarkdownDocumentSafely(markdown, { lang = "ko" } = {}) {
+  const ui = uiText(lang);
   const renderer = new Renderer();
   const headings = [];
   const headingCounts = new Map();
@@ -104,15 +106,15 @@ export function renderMarkdownDocumentSafely(markdown, { lang = "ko" } = {}) {
     if (blocks[0]?.type === "paragraph" && ["[!image-compare]", "[!relief-compare]"].includes(blocks[0].text)) {
       const relief = blocks[0].text === "[!relief-compare]";
       const states = relief
-        ? [["normal", lang === "en" ? "No relief" : "일반"], ["emboss", lang === "en" ? "Emboss" : "양각"], ["deboss", lang === "en" ? "Deboss" : "음각"]]
-        : [["before", lang === "en" ? "Before" : "원본"], ["after", lang === "en" ? "After" : "적용"]];
+        ? [["normal", ui.normal], ["emboss", ui.emboss], ["deboss", ui.deboss]]
+        : [["before", ui.before], ["after", ui.after]];
       const images = states.map((_, index) => comparisonImage(blocks[index + 1]));
       const crop = comparisonCrop(images[0]?.image.title);
       if (!crop || images.some(item => !item || comparisonCrop(item.image.title)?.key !== crop.key) || (relief && comparisonImage(blocks[4]))) return Renderer.prototype.blockquote.call(this, token);
       const id = `image-compare-${++comparisonCount}`;
       const panel = (item, state) => `<div class="image-compare__panel image-compare__panel--${state}"><div class="image-compare__crop" style="${crop.style}"><a href="${escapeHtml(item.link.href)}">${this.image({ ...item.image, title: null })}</a></div></div>`;
       const controls = states.map(([state, label], index) => `<input class="image-compare__radio image-compare__radio--${state}" type="radio" name="${id}" id="${id}-${state}"${index === 0 ? " checked" : ""}><label class="image-compare__label" for="${id}-${state}">${label}</label>`).join("");
-      const legend = lang === "en" ? (relief ? "Emboss and deboss close-up" : "Close-up comparison") : (relief ? "양각·음각 확대 비교" : "확대 이미지 비교");
+      const legend = relief ? ui.reliefComparison : ui.imageComparison;
       return `<fieldset class="image-compare${relief ? " image-compare--relief" : ""}"><legend>${legend}</legend>${controls}<div class="image-compare__panels">${images.map((item, index) => panel(item, states[index][0])).join("")}</div><div class="image-compare__caption">${this.parser.parse(blocks.slice(states.length + 1))}</div></fieldset>\n`;
     }
     const [marker, visual, ...copy] = blocks;
@@ -136,7 +138,7 @@ export function renderMarkdownDocumentSafely(markdown, { lang = "ko" } = {}) {
     const count = (headingCounts.get(baseId) ?? 0) + 1;
     headingCounts.set(baseId, count);
     const id = count === 1 ? baseId : `${baseId}-${count}`;
-    const label = text || `제목 ${headings.length + 1}`;
+    const label = text || `${ui.heading} ${headings.length + 1}`;
     headings.push({ depth, id, text: label });
     return `<h${depth} id="${escapeHtml(id)}">${this.parser.parseInline(tokens)}</h${depth}>`;
   };

@@ -1,3 +1,5 @@
+import type { Language } from "./languages.mjs";
+
 export type MarkdownHeading = {
   depth: number;
   id: string;
@@ -9,6 +11,6 @@ export type RenderedMarkdownDocument = {
   html: string;
 };
 
-export function renderMarkdownDocumentSafely(markdown: string, options?: {lang?: "ko" | "en"}): RenderedMarkdownDocument;
+export function renderMarkdownDocumentSafely(markdown: string, options?: {lang?: Language}): RenderedMarkdownDocument;
 export function renderMarkdownSafely(markdown: string): string;
 export function serializeJsonForScript(value: unknown): string;

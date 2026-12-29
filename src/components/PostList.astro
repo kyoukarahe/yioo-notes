@@ -1,4 +1,5 @@
 ---
+import { languageBadge, uiText } from "../lib/languages.mjs";
 import { getAllPosts, type Post } from "../lib/posts";
 import { getNavigableTagCollections, tagSlug } from "../lib/tags.mjs";
 
@@ -22,13 +23,13 @@ const tagLinks = new Map(
           </span>
           <span class="post-copy">
             <a class="post-list-link" href={post.url} lang={post.lang}>
-              <span class="post-title">{post.lang === "en" && <span class="post-lang-badge" aria-label="English">EN</span>}{post.title}</span>
+              <span class="post-title"><Fragment set:html={languageBadge(post.lang)} />{post.title}</span>
               <span class="post-summary">{post.summary}</span>
             </a>
             <span class="post-taxonomy">
               <a class="post-category" href={post.category.url}>{post.category.label}</a>
               {post.tags.length > 0 && (
-                <span class="post-tags" aria-label={`${post.title}의 태그`}>
+                <span class="post-tags" lang={post.lang} aria-label={uiText(post.lang).tags(post.title)}>
                   {post.tags.map((tag) => {
                     const href = tagLinks.get(tagSlug(tag));
                     return href ? (

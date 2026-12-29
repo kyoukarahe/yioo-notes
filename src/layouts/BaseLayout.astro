@@ -2,7 +2,7 @@
 import siteConfig from "../config/site.config.json";
 import { serializeJsonForScript } from "../lib/content-security.mjs";
 import SiteFooter from "../components/SiteFooter.astro";
-import { navLabel, ogLocale, type Language, type LanguageAlternate } from "../lib/languages.mjs";
+import { uiText, navLabel, ogLocale, type Language, type LanguageAlternate } from "../lib/languages.mjs";
 
 type Props = {
   lang?: Language;
@@ -97,9 +97,9 @@ const isCurrentNavItem = (href: string) =>
     </script>
   </head>
   <body>
-    <a class="skip-link" href="#content">{lang === "en" ? "Skip to content" : "본문으로 건너뛰기"}</a>
+    <a class="skip-link" href="#content">{uiText(lang).skipToContent}</a>
     <header class="site-header">
-      <nav class="site-nav" aria-label={lang === "en" ? "Main navigation" : "주요 메뉴"}>
+      <nav class="site-nav" aria-label={uiText(lang).mainNavigation}>
         <a class="brand" href="/notes/">
           <span class="brand-mark" aria-hidden="true">Y</span>
           <span>{siteConfig.title}</span>
